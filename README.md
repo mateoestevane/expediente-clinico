@@ -2,7 +2,7 @@
 
 **Proyecto final de Programación Web Avanzada**
 Mateo Estevane Gómez Trejo · Ingeniería en Sistemas Computacionales
-Tecnológico Nacional de México, Campus Cd. Victoria · Profesora: Esmeralda Covarrubias · Diciembre 2026
+Tecnológico Nacional de México, Campus Cd. Victoria · Profesora: Esmeralda Covarrubias Flores · Diciembre 2026
 
 ---
 
