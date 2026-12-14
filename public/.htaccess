@@ -13,10 +13,8 @@
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
-    # Redirect Trailing Slashes If Not A Folder...
-    RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteCond %{REQUEST_URI} (.+)/$
-    RewriteRule ^ %1 [L,R=301]
+    # Sin redirección de diagonal final: detrás del proxy de Render, Apache la armaba
+    # con http:// y el puerto interno (:10000). Laravel ya trata "/ruta/" igual que "/ruta".
 
     # Send Requests To Front Controller...
     RewriteCond %{REQUEST_FILENAME} !-d
