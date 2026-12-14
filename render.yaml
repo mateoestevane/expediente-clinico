@@ -5,6 +5,8 @@ services:
     name: expediente-clinico
     runtime: docker
     plan: free
+    # Misma zona que la base de Neon (aws-us-east-1) para que las consultas sean rápidas.
+    region: virginia
     branch: plataforma-multiclinica
     healthCheckPath: /up
     envVars:
