@@ -1,5 +1,6 @@
 # Configuración para Render (Blueprint). En Render: New > Blueprint > elegir este repositorio.
 # Los valores con "sync: false" los pide Render al crear el servicio (son secretos).
+# APP_URL no hace falta: la app usa RENDER_EXTERNAL_URL, que Render define solo.
 services:
   - type: web
     name: expediente-clinico
@@ -18,8 +19,6 @@ services:
         value: "false"
       - key: APP_KEY
         sync: false
-      - key: APP_URL
-        sync: false
       - key: APP_LOCALE
         value: es
       - key: APP_FALLBACK_LOCALE
@@ -32,12 +31,13 @@ services:
         value: stderr
       - key: LOG_LEVEL
         value: warning
+      # Sesión en cookie cifrada: no consulta la base de datos en cada página.
       - key: SESSION_DRIVER
-        value: database
+        value: cookie
       - key: SESSION_SECURE_COOKIE
         value: "true"
       - key: CACHE_STORE
-        value: database
+        value: file
       - key: QUEUE_CONNECTION
         value: sync
       - key: MAIL_MAILER

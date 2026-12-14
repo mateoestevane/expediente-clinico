@@ -52,7 +52,8 @@ return [
     |
     */
 
-    'url' => env('APP_URL', 'http://localhost'),
+    // En Render, si APP_URL no está definida se usa la dirección que Render asigna al servicio.
+    'url' => env('APP_URL') ?: env('RENDER_EXTERNAL_URL') ?: 'http://localhost',
 
     /*
     |--------------------------------------------------------------------------
