@@ -15,9 +15,10 @@ class PacienteController extends Controller
     {
         $buscar = trim((string) $request->query('buscar', ''));
         $pacientes = Paciente::query()->when($buscar, fn ($q) => $q->where(function ($q) use ($buscar) {
-            $q->where('numero_expediente', 'like', "%{$buscar}%")->orWhere('nombre', 'like', "%{$buscar}%")
-                ->orWhere('apellido_paterno', 'like', "%{$buscar}%")->orWhere('apellido_materno', 'like', "%{$buscar}%")
-                ->orWhere('telefono', 'like', "%{$buscar}%");
+            // whereLike no distingue mayúsculas también en PostgreSQL.
+            $q->whereLike('numero_expediente', "%{$buscar}%")->orWhereLike('nombre', "%{$buscar}%")
+                ->orWhereLike('apellido_paterno', "%{$buscar}%")->orWhereLike('apellido_materno', "%{$buscar}%")
+                ->orWhereLike('telefono', "%{$buscar}%");
         }))->orderBy('apellido_paterno')->paginate(15)->withQueryString();
 
         return view('pacientes.index', compact('pacientes', 'buscar'));

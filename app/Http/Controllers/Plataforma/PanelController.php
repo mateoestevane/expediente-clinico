@@ -32,7 +32,7 @@ class PanelController extends Controller
                 'usuarios as medicos_count' => fn ($q) => $q->where('rol', 'medico'),
                 'usuarios as recepcion_count' => fn ($q) => $q->where('rol', 'recepcion'),
             ])
-            ->when($filtros['buscar'] ?? null, fn ($q, $texto) => $q->where('nombre', 'like', "%{$texto}%"))
+            ->when($filtros['buscar'] ?? null, fn ($q, $texto) => $q->whereLike('nombre', "%{$texto}%"))
             ->when($filtros['plan'] ?? null, fn ($q, $plan) => $q->where('plan', $plan))
             ->when(($filtros['estado'] ?? null) === 'activa', fn ($q) => $q->where('activa', true))
             ->when(($filtros['estado'] ?? null) === 'suspendida', fn ($q) => $q->where('activa', false))

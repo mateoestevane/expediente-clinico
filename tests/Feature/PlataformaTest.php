@@ -189,4 +189,22 @@ class PlataformaTest extends TestCase
         $this->get(route('citas.index', ['estado' => 'no_asistio']))->assertSee('Cita pasada')->assertDontSee('Cita futura');
         $this->get(route('citas.index', ['fecha' => $futura->fecha_hora_inicio->toDateString()]))->assertSee('Cita futura')->assertDontSee('Cita pasada');
     }
+
+    public function test_la_cuenta_de_la_plataforma_se_crea_desde_variables_de_entorno(): void
+    {
+        config(['plataforma.admin.correo' => 'dueno@plataforma.test', 'plataforma.admin.contrasena' => 'MuySegura12345']);
+        $this->artisan('plataforma:crear-admin', ['--desde-entorno' => true])->assertSuccessful();
+        $this->post(route('plataforma.login.entrar'), ['correo' => 'dueno@plataforma.test', 'contrasena' => 'MuySegura12345'])
+            ->assertRedirect(route('plataforma.panel'));
+
+        config(['plataforma.admin.contrasena' => 'corta']);
+        $this->artisan('plataforma:crear-admin', ['--desde-entorno' => true])->assertFailed();
+    }
+
+    public function test_la_busqueda_de_pacientes_no_distingue_mayusculas(): void
+    {
+        [$clinica, $personal] = $this->clinicaConPersonal('Clínica Búsqueda');
+        Paciente::create(['clinica_id' => $clinica->id, 'nombre' => 'Ana', 'apellido_paterno' => 'Robles', 'fecha_nacimiento' => '1990-01-01']);
+        $this->actingAs($personal['recepcion'])->get(route('pacientes.index', ['buscar' => 'robles']))->assertSee('Robles');
+    }
 }

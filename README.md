@@ -100,6 +100,41 @@ El [PanelController](app/Http/Controllers/Plataforma/PanelController.php) solo l
 - Datos de la clínica (nombre, dirección, teléfono) y cédula/especialidad de cada médico.
 - Límite de intentos en el inicio de sesión y en el registro.
 
+## Publicarlo gratis en internet (Render + Neon)
+
+La aplicación corre en **Render** (plan gratuito, con el [Dockerfile](Dockerfile)) y la base de datos en **Neon** (PostgreSQL gratuito). Limitaciones del plan gratuito: la app se duerme tras 15 minutos sin visitas y tarda alrededor de un minuto en despertar; es para demostraciones o pruebas, no para datos reales de pacientes.
+
+**1. Base de datos en Neon**
+
+1. Crear una cuenta en [neon.com](https://neon.com) y un proyecto nuevo (región: la más cercana, por ejemplo `AWS US East`).
+2. En **Connect**, copiar la cadena de conexión. Se ve así: `postgresql://usuario:contraseña@ep-xxxx.us-east-2.aws.neon.tech/neondb?sslmode=require`.
+
+**2. Llave de la aplicación**
+
+En la carpeta del proyecto correr el comando de abajo y copiar el resultado (empieza con `base64:`). Es secreta: no se comparte ni se sube a GitHub.
+
+```bash
+php artisan key:generate --show
+```
+
+**3. Servicio en Render**
+
+1. Crear una cuenta en [render.com](https://render.com) entrando con GitHub.
+2. **New → Blueprint**, elegir el repositorio `expediente-clinico`. Render lee [render.yaml](render.yaml) (usa la rama `plataforma-multiclinica`).
+3. Render pide estos valores:
+
+| Variable | Valor |
+| --- | --- |
+| `APP_KEY` | La llave del paso 2. |
+| `APP_URL` | La dirección que dará Render, por ejemplo `https://expediente-clinico.onrender.com`. Si aún no se conoce, se pone después en **Environment**. |
+| `DB_URL` | La cadena de conexión de Neon del paso 1. |
+| `PLATAFORMA_ADMIN_CORREO` | El correo con el que entrarás a `/plataforma`. |
+| `PLATAFORMA_ADMIN_CONTRASENA` | Una contraseña de al menos 10 caracteres. |
+
+4. Al terminar el despliegue, abrir la dirección de Render. En cada publicación el contenedor crea o actualiza las tablas solo y crea tu cuenta de la plataforma.
+
+Cada vez que se suben cambios a la rama `plataforma-multiclinica`, Render vuelve a publicar automáticamente.
+
 ## 2. Qué puede hacer cada rol
 
 | Rol | Qué puede hacer |

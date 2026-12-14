@@ -14,6 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // En Render la app está detrás de un proxy que atiende HTTPS; así Laravel genera enlaces https://.
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias(['rol' => VerificarRol::class, 'clinica.activa' => ClinicaActiva::class]);
 
         // El panel de la plataforma tiene su propio inicio de sesión.
