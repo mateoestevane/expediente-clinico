@@ -51,15 +51,54 @@ El comando `composer setup` hace todo lo de la instalación de una vez: descarga
 
 ### Cuentas para probar
 
-El [seeder principal](database/seeders/DatabaseSeeder.php) crea una cuenta para cada rol:
+El [seeder principal](database/seeders/DatabaseSeeder.php) crea la "Clínica Demo" con una cuenta para cada rol, y una cuenta para el panel de la plataforma:
 
-| Rol | Correo |
-| --- | --- |
-| Administrador | `administrador@clinica.test` |
-| Recepción | `recepcion@clinica.test` |
-| Médico | `medico@clinica.test` |
+| Rol | Correo | Dónde entra |
+| --- | --- | --- |
+| Administrador | `administrador@clinica.test` | `/login` |
+| Recepción | `recepcion@clinica.test` | `/login` |
+| Médico | `medico@clinica.test` | `/login` |
+| Dueño de la plataforma | `plataforma@clinica.test` | `/plataforma/login` |
 
-Las tres tienen la contraseña `Password123!`. Si alguna se modifica, se pueden dejar como estaban con `php artisan db:seed`. Los pacientes y las citas se crean desde el sistema.
+Todas tienen la contraseña `Password123!`. La cuenta de la plataforma solo se crea en entorno local; en producción se crea con `php artisan plataforma:crear-admin`. También se puede registrar una clínica nueva desde `/registro`.
+
+## Plataforma para varias clínicas
+
+El sistema funciona como un servicio en línea (SaaS): cualquier clínica entra a la portada (`/`), se registra en `/registro` con su nombre y su primer administrador, y desde ahí da de alta a su recepción y a sus médicos.
+
+### Cómo se separan los datos de cada clínica
+
+Se usa el modelo **una sola base de datos con columna de clínica** (`clinica_id`), que es el más rápido de poner en marcha y el que usan la mayoría de los SaaS al empezar:
+
+- Las tablas `usuarios`, `pacientes`, `citas`, `consultas` y `bitacora` guardan a qué clínica pertenece cada registro.
+- El trait [PerteneceAClinica](app/Models/Concerns/PerteneceAClinica.php) agrega un filtro global: toda consulta de pacientes, citas o consultas solo regresa registros de la clínica del usuario con sesión, y todo registro nuevo se guarda con esa clínica. Si alguien intenta abrir el id de un registro de otra clínica, recibe un 404.
+- Los usuarios se filtran con `User::deMiClinica()` y las validaciones (`exists`) también revisan la clínica.
+
+Las otras opciones son una base de datos por clínica (aislamiento más fuerte, pero más difícil de operar y de actualizar) o un esquema por clínica en PostgreSQL. Si más adelante se necesita, se puede migrar con paquetes como `stancl/tenancy`.
+
+### Planes y límites
+
+Los planes están en [config/planes.php](config/planes.php). El plan **Gratuito** permite hasta 5 cuentas activas, 2 médicos, 100 pacientes y 150 citas al mes; el plan **Profesional** está preparado para cuando se cobre. Al llegar al límite, el sistema no deja crear más registros y muestra un mensaje invitando a mejorar el plan. El administrador de cada clínica ve su consumo en **Mi clínica**.
+
+### Panel del dueño de la plataforma (`/plataforma`)
+
+Usa un inicio de sesión separado (guard `plataforma` y tabla `administradores_plataforma`) y muestra:
+
+- Total de clínicas, activas, nuevas en los últimos 30 días y cuentas de usuario creadas.
+- Altas de clínicas por mes y clínicas por plan.
+- La lista de clínicas con fecha de registro, plan, estado y cuántas cuentas tiene por rol.
+- En el detalle de cada clínica: contacto, cuentas creadas, cambiar de plan y suspenderla (su personal ya no puede entrar).
+
+El [PanelController](app/Http/Controllers/Plataforma/PanelController.php) solo lee las tablas `clinicas` y `usuarios`: **nunca consulta pacientes, citas ni expedientes**, y la sesión de la plataforma no sirve para entrar al sistema de una clínica.
+
+### Otras funciones agregadas
+
+- **Receta imprimible** desde cada consulta, con datos de la clínica, cédula profesional del médico, signos vitales y alergias.
+- **Bitácora de accesos**: queda registrado quién vio o modificó cada expediente (lo piden la NOM-004 y la NOM-024). El administrador la consulta en **Bitácora**.
+- **Agenda con filtros** por fecha, médico y estado, y botón para marcar cuando un paciente **no asistió**.
+- Aviso de **alergias** al abrir el expediente y al registrar la consulta, **edad** del paciente e **IMC** calculado.
+- Datos de la clínica (nombre, dirección, teléfono) y cédula/especialidad de cada médico.
+- Límite de intentos en el inicio de sesión y en el registro.
 
 ## 2. Qué puede hacer cada rol
 

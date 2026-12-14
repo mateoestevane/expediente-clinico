@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PerteneceAClinica;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,11 +10,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Consulta extends Model
 {
-    use HasFactory;
+    use HasFactory, PerteneceAClinica;
 
     protected $table = 'consultas';
 
-    protected $fillable = ['cita_id', 'paciente_id', 'medico_id', 'fecha_hora', 'motivo_consulta', 'sintomas', 'diagnostico', 'tratamiento', 'observaciones'];
+    protected $fillable = ['clinica_id', 'cita_id', 'paciente_id', 'medico_id', 'fecha_hora', 'motivo_consulta', 'sintomas', 'diagnostico', 'tratamiento', 'observaciones'];
 
     protected function casts(): array
     {

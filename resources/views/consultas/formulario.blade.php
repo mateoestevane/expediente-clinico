@@ -3,13 +3,16 @@
 @section('contenido')
 <h1 class="h3 mb-1">Registrar consulta</h1>
 <p class="text-secondary mb-4">Paciente: {{ $cita->paciente->nombre }} {{ $cita->paciente->apellido_paterno }} · {{ $cita->fecha_hora_inicio->format('d/m/Y H:i') }}</p>
+@if($cita->paciente->antecedentes?->alergias)
+<div class="alert alert-warning" role="alert"><strong>Alergias:</strong> {{ $cita->paciente->antecedentes->alergias }}</div>
+@endif
 <form method="post" action="{{ route('consultas.store', $cita) }}" class="card">@csrf
 <div class="card-body">
     <h2 class="h5">Nota clínica</h2>
     <div class="mb-3"><label for="motivo_consulta" class="form-label">Motivo de consulta *</label><textarea id="motivo_consulta" name="motivo_consulta" class="form-control" rows="2" required>{{ old('motivo_consulta', $cita->motivo_breve) }}</textarea></div>
     <div class="mb-3"><label for="sintomas" class="form-label">Síntomas</label><textarea id="sintomas" name="sintomas" class="form-control" rows="2">{{ old('sintomas') }}</textarea></div>
     <div class="mb-3"><label for="diagnostico" class="form-label">Diagnóstico *</label><textarea id="diagnostico" name="diagnostico" class="form-control" rows="2" required>{{ old('diagnostico') }}</textarea></div>
-    <div class="mb-3"><label for="tratamiento" class="form-label">Tratamiento</label><textarea id="tratamiento" name="tratamiento" class="form-control" rows="2">{{ old('tratamiento') }}</textarea></div>
+    <div class="mb-3"><label for="tratamiento" class="form-label">Tratamiento e indicaciones <span class="text-secondary fw-normal small">(aparece en la receta)</span></label><textarea id="tratamiento" name="tratamiento" class="form-control" rows="4">{{ old('tratamiento') }}</textarea></div>
     <div class="mb-4"><label for="observaciones" class="form-label">Observaciones</label><textarea id="observaciones" name="observaciones" class="form-control" rows="2">{{ old('observaciones') }}</textarea></div>
     <h2 class="h5">Signos vitales</h2>
     <div class="row g-3">

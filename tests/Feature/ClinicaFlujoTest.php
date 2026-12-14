@@ -14,12 +14,13 @@ class ClinicaFlujoTest extends TestCase
 
     public function test_el_inicio_requiere_sesion_y_dirige_al_rol(): void
     {
-        $this->get('/')->assertRedirect(route('login'));
+        $this->get(route('inicio'))->assertRedirect(route('login'));
         $usuario = User::factory()->create(['rol' => 'administrador']);
         $this->post(route('login.entrar'), ['correo' => $usuario->correo, 'contrasena' => 'Password123!'])
             ->assertRedirect(route('inicio'));
         $this->assertAuthenticatedAs($usuario);
-        $this->get('/')->assertRedirect(route('inicio.administrador'));
+        $this->get('/')->assertRedirect(route('inicio'));
+        $this->get(route('inicio'))->assertRedirect(route('inicio.administrador'));
         $this->get(route('inicio.administrador'))->assertOk()->assertSee('Resumen de la clínica');
     }
 
@@ -69,7 +70,7 @@ class ClinicaFlujoTest extends TestCase
     {
         $recepcion = User::factory()->create(['rol' => 'recepcion']);
         $medico = User::factory()->create(['rol' => 'medico']);
-        $paciente = Paciente::create(['nombre' => 'Rosa', 'apellido_paterno' => 'Díaz', 'fecha_nacimiento' => '1992-07-15']);
+        $paciente = Paciente::create(['clinica_id' => $recepcion->clinica_id, 'nombre' => 'Rosa', 'apellido_paterno' => 'Díaz', 'fecha_nacimiento' => '1992-07-15']);
         $inicio = now()->addDay()->setTime(10, 0);
         $datosCita = ['paciente_id' => $paciente->id, 'medico_id' => $medico->id];
 
@@ -106,9 +107,9 @@ class ClinicaFlujoTest extends TestCase
         $recepcion = User::factory()->create(['rol' => 'recepcion']);
         $medicoAsignado = User::factory()->create(['rol' => 'medico']);
         $otroMedico = User::factory()->create(['rol' => 'medico']);
-        $paciente = Paciente::create(['nombre' => 'Luis', 'apellido_paterno' => 'Pérez', 'fecha_nacimiento' => '1985-03-20']);
+        $paciente = Paciente::create(['clinica_id' => $recepcion->clinica_id, 'nombre' => 'Luis', 'apellido_paterno' => 'Pérez', 'fecha_nacimiento' => '1985-03-20']);
         $cita = Cita::create([
-            'paciente_id' => $paciente->id, 'medico_id' => $medicoAsignado->id, 'creado_por_id' => $recepcion->id,
+            'clinica_id' => $recepcion->clinica_id, 'paciente_id' => $paciente->id, 'medico_id' => $medicoAsignado->id, 'creado_por_id' => $recepcion->id,
             'fecha_hora_inicio' => now()->addDay(), 'fecha_hora_fin' => now()->addDay()->addMinutes(30),
             'estado' => 'programada',
         ]);

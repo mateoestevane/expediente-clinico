@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Bitacora;
 use App\Models\Paciente;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +15,9 @@ class PacienteController extends Controller
     {
         $buscar = trim((string) $request->query('buscar', ''));
         $pacientes = Paciente::query()->when($buscar, fn ($q) => $q->where(function ($q) use ($buscar) {
-            $q->where('numero_expediente', 'like', "%{$buscar}%")->orWhere('nombre', 'like', "%{$buscar}%")->orWhere('apellido_paterno', 'like', "%{$buscar}%");
+            $q->where('numero_expediente', 'like', "%{$buscar}%")->orWhere('nombre', 'like', "%{$buscar}%")
+                ->orWhere('apellido_paterno', 'like', "%{$buscar}%")->orWhere('apellido_materno', 'like', "%{$buscar}%")
+                ->orWhere('telefono', 'like', "%{$buscar}%");
         }))->orderBy('apellido_paterno')->paginate(15)->withQueryString();
 
         return view('pacientes.index', compact('pacientes', 'buscar'));
@@ -28,20 +31,27 @@ class PacienteController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $datos = $this->validar($request);
+        $request->user()->clinica->exigirCupo('pacientes', 'nombre');
+
         $paciente = DB::transaction(function () use ($datos) {
             $paciente = Paciente::create($datos);
-            $paciente->update(['numero_expediente' => 'EXP-'.str_pad((string) $paciente->id, 6, '0', STR_PAD_LEFT)]);
+            // El folio es consecutivo dentro de cada clínica: EXP-000001, EXP-000002...
+            $consecutivo = Paciente::where('id', '<=', $paciente->id)->count();
+            $paciente->update(['numero_expediente' => 'EXP-'.str_pad((string) $consecutivo, 6, '0', STR_PAD_LEFT)]);
 
             return $paciente;
         });
+        Bitacora::registrar('crear_paciente', $paciente);
 
         return redirect()->route('pacientes.show', $paciente)->with('mensaje', 'Paciente registrado.');
     }
 
     public function show(Request $request, Paciente $paciente): View
     {
+        $paciente->load(['citas' => fn ($q) => $q->with('medico')->latest('fecha_hora_inicio')->limit(10)]);
         if ($request->user()->rol === 'medico') {
             $paciente->load(['antecedentes', 'consultas.medico', 'consultas.signosVitales']);
+            Bitacora::registrar('ver_expediente', $paciente);
         }
 
         return view('pacientes.show', compact('paciente'));
@@ -55,6 +65,7 @@ class PacienteController extends Controller
     public function update(Request $request, Paciente $paciente): RedirectResponse
     {
         $paciente->update($this->validar($request));
+        Bitacora::registrar('editar_paciente', $paciente);
 
         return redirect()->route('pacientes.show', $paciente)->with('mensaje', 'Paciente actualizado.');
     }
@@ -68,6 +79,7 @@ class PacienteController extends Controller
             'medicamentos_habituales' => ['nullable', 'string', 'max:5000'],
         ]);
         $paciente->antecedentes()->updateOrCreate(['paciente_id' => $paciente->id], $datos + ['actualizado_por_id' => $request->user()->id]);
+        Bitacora::registrar('actualizar_antecedentes', $paciente);
 
         return back()->with('mensaje', 'Antecedentes actualizados.');
     }

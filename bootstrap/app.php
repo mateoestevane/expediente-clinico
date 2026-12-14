@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ClinicaActiva;
 use App\Http\Middleware\VerificarRol;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -13,7 +14,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['rol' => VerificarRol::class]);
+        $middleware->alias(['rol' => VerificarRol::class, 'clinica.activa' => ClinicaActiva::class]);
+
+        // El panel de la plataforma tiene su propio inicio de sesión.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('plataforma', 'plataforma/*')
+            ? route('plataforma.login') : route('login'));
+        $middleware->redirectUsersTo(fn (Request $request) => $request->is('plataforma', 'plataforma/*')
+            ? route('plataforma.panel') : route('inicio'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

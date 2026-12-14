@@ -2,18 +2,12 @@
 
 namespace Tests\Feature;
 
-// use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    /**
-     * A basic test example.
-     */
-    public function test_the_application_redirects_guests_to_login(): void
+    public function test_la_portada_publica_invita_a_registrar_una_clinica(): void
     {
-        $response = $this->get('/');
-
-        $response->assertRedirect(route('login'));
+        $this->get('/')->assertOk()->assertSee('Registrar mi clínica');
     }
 }

@@ -17,13 +17,18 @@ class InicioController extends Controller
         return redirect()->route('inicio.'.$request->user()->rol);
     }
 
-    public function administrador(): View
+    public function administrador(Request $request): View
     {
+        $clinica = $request->user()->clinica;
+
         return view('administrador', [
+            'clinica' => $clinica,
             'pacientes' => Paciente::count(),
             'citasHoy' => Cita::whereDate('fecha_hora_inicio', today())->count(),
-            'usuarios' => User::where('activo', true)->count(),
+            'usuarios' => User::deMiClinica()->where('activo', true)->count(),
             'citas' => Cita::with(['paciente', 'medico'])->whereDate('fecha_hora_inicio', today())->orderBy('fecha_hora_inicio')->limit(8)->get(),
+            'recursos' => config('planes.recursos'),
+            'sinPersonal' => ! User::deMiClinica()->where('rol', '!=', 'administrador')->exists(),
         ]);
     }
 

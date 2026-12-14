@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Bitacora;
 use App\Models\Cita;
 use App\Models\Consulta;
 use Illuminate\Http\RedirectResponse;
@@ -15,7 +16,7 @@ class ConsultaController extends Controller
     {
         abort_unless($cita->medico_id === $request->user()->id, 403);
         abort_unless(in_array($cita->estado, ['programada', 'en_atencion'], true) && ! $cita->consulta()->exists(), 422);
-        $cita->load('paciente');
+        $cita->load('paciente.antecedentes');
 
         return view('consultas.formulario', compact('cita'));
     }
@@ -53,14 +54,25 @@ class ConsultaController extends Controller
 
             return $consulta;
         });
+        Bitacora::registrar('registrar_consulta', $cita->paciente);
 
         return redirect()->route('consultas.show', $consulta)->with('mensaje', 'Consulta registrada.');
     }
 
-    public function show(Request $request, Consulta $consulta): View
+    public function show(Consulta $consulta): View
     {
-        $consulta->load(['paciente', 'signosVitales']);
+        $consulta->load(['paciente', 'medico', 'signosVitales']);
+        Bitacora::registrar('ver_consulta', $consulta->paciente, 'Consulta del '.$consulta->fecha_hora->format('d/m/Y'));
 
         return view('consultas.show', compact('consulta'));
+    }
+
+    /** Receta lista para imprimir o guardar como PDF desde el navegador. */
+    public function receta(Request $request, Consulta $consulta): View
+    {
+        $consulta->load(['paciente.antecedentes', 'medico', 'signosVitales']);
+        Bitacora::registrar('imprimir_receta', $consulta->paciente, 'Consulta del '.$consulta->fecha_hora->format('d/m/Y'));
+
+        return view('consultas.receta', ['consulta' => $consulta, 'clinica' => $request->user()->clinica]);
     }
 }

@@ -17,6 +17,7 @@
                     </div>
                     <button class="btn btn-primary w-100">Entrar</button>
                 </form>
+                <p class="small text-secondary text-center mt-3 mb-0">¿Tu clínica aún no tiene cuenta? <a href="{{ route('registro') }}">Regístrala gratis</a></p>
             </div>
         </div>
     </div>

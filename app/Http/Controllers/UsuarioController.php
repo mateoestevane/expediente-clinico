@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Bitacora;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -10,9 +11,12 @@ use Illuminate\View\View;
 
 class UsuarioController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        return view('usuarios.index', ['usuarios' => User::orderBy('nombre')->paginate(20)]);
+        return view('usuarios.index', [
+            'usuarios' => User::deMiClinica()->orderBy('nombre')->paginate(20),
+            'clinica' => $request->user()->clinica,
+        ]);
     }
 
     public function create(): View
@@ -22,7 +26,16 @@ class UsuarioController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        User::create($this->validar($request));
+        $datos = $this->validar($request);
+        $clinica = $request->user()->clinica;
+        if ($datos['activo']) {
+            $clinica->exigirCupo('usuarios', 'nombre');
+            if ($datos['rol'] === 'medico') {
+                $clinica->exigirCupo('medicos', 'rol');
+            }
+        }
+        $usuario = User::create($datos + ['clinica_id' => $clinica->id]);
+        Bitacora::registrar('crear_usuario', null, $usuario->nombre.' ('.User::ROLES[$usuario->rol].')');
 
         return redirect()->route('usuarios.index')->with('mensaje', 'Usuario registrado.');
     }
@@ -42,19 +55,35 @@ class UsuarioController extends Controller
             $datos['rol'] = 'administrador';
             $datos['activo'] = true;
         }
+
+        // Solo cuenta contra el plan lo que cambia: activar una cuenta o volverla médico.
+        $clinica = $request->user()->clinica;
+        if ($datos['activo'] && ! $usuario->activo) {
+            $clinica->exigirCupo('usuarios', 'activo');
+        }
+        if ($datos['activo'] && $datos['rol'] === 'medico' && ! ($usuario->activo && $usuario->rol === 'medico')) {
+            $clinica->exigirCupo('medicos', 'rol');
+        }
+
         $usuario->update($datos);
+        Bitacora::registrar('editar_usuario', null, $usuario->nombre);
 
         return redirect()->route('usuarios.index')->with('mensaje', 'Usuario actualizado.');
     }
 
     private function validar(Request $request, ?User $usuario = null): array
     {
-        return $request->validate([
+        $datos = $request->validate([
             'nombre' => ['required', 'string', 'max:150'],
             'correo' => ['required', 'email', 'max:255', Rule::unique('usuarios', 'correo')->ignore($usuario?->id)],
             'contrasena' => [$usuario ? 'nullable' : 'required', 'string', 'min:8'],
-            'rol' => ['required', Rule::in(['administrador', 'recepcion', 'medico'])],
+            'rol' => ['required', Rule::in(array_keys(User::ROLES))],
+            'cedula_profesional' => ['nullable', 'string', 'max:30'],
+            'especialidad' => ['nullable', 'string', 'max:100'],
             'activo' => ['required', 'boolean'],
         ]);
+        $datos['activo'] = (bool) $datos['activo'];
+
+        return $datos;
     }
 }

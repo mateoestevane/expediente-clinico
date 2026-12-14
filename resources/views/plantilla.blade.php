@@ -10,25 +10,36 @@
 <body>
 <header class="clinica-cabecera">
     <div class="container clinica-contenedor clinica-barra py-3">
-        <a class="clinica-marca" href="{{ route('inicio') }}">
+        <a class="clinica-marca" href="{{ auth('web')->check() ? route('inicio') : route('portada') }}">
             <span class="clinica-simbolo" aria-hidden="true">+</span>
-            Expedientes Clínicos
+            <span>
+                Expedientes Clínicos
+                @auth('web')<small class="clinica-nombre-clinica">{{ auth('web')->user()->clinica?->nombre }}</small>@endauth
+            </span>
         </a>
-        @auth
+        @auth('web')
+            @php($rol = auth('web')->user()->rol)
             <nav class="clinica-nav" aria-label="Navegación principal">
                 <a class="nav-link" href="{{ route('inicio') }}" @if(request()->routeIs('inicio', 'inicio.*')) aria-current="page" @endif>Inicio</a>
                 <a class="nav-link" href="{{ route('pacientes.index') }}" @if(request()->routeIs('pacientes.*')) aria-current="page" @endif>Pacientes</a>
                 <a class="nav-link" href="{{ route('citas.index') }}" @if(request()->routeIs('citas.*', 'consultas.*')) aria-current="page" @endif>Citas</a>
-                @if(auth()->user()->rol === 'administrador')
+                @if($rol === 'administrador')
                     <a class="nav-link" href="{{ route('usuarios.index') }}" @if(request()->routeIs('usuarios.*')) aria-current="page" @endif>Usuarios</a>
+                    <a class="nav-link" href="{{ route('bitacora.index') }}" @if(request()->routeIs('bitacora.*')) aria-current="page" @endif>Bitácora</a>
+                    <a class="nav-link" href="{{ route('clinica.edit') }}" @if(request()->routeIs('clinica.*')) aria-current="page" @endif>Mi clínica</a>
                 @endif
             </nav>
             <div class="clinica-cuenta">
-                <span class="small text-secondary">{{ auth()->user()->nombre }}</span>
+                <span class="small text-secondary">{{ auth('web')->user()->nombre }} · {{ \App\Models\User::ROLES[$rol] ?? $rol }}</span>
                 <form method="post" action="{{ route('salir') }}">
                     @csrf
                     <button class="btn btn-outline-secondary btn-sm">Salir</button>
                 </form>
+            </div>
+        @else
+            <div class="clinica-cuenta">
+                <a href="{{ route('login') }}" class="btn btn-outline-secondary btn-sm">Iniciar sesión</a>
+                <a href="{{ route('registro') }}" class="btn btn-primary btn-sm">Registrar mi clínica</a>
             </div>
         @endauth
     </div>
